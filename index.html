@@ -1327,7 +1327,7 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
     for(const e of document.querySelectorAll('main,header,footer'))e.inert=true
     for(const key of layers)$(key).hidden=key!==id
     $(id).scrollTop=0
-    if(id==='picker')showPhotos()
+    if(id==='picker'){showPhotos();primeFireVideo()}
     if(id==='passage')startTunnel()
     if(id==='present'){lastTick='';initialized=false;$('present').classList.toggle('filmArrival',was==='passage');drawRealTime(current())}
     if(id==='card')renderCard()
@@ -1525,6 +1525,7 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  danceZoom.onclick=()=>setDanceZoom(danceZoom.getAttribute('aria-pressed')!=='true')
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&danceZoom.getAttribute('aria-pressed')==='true')setDanceZoom(false)})
  let videoActive=false,videoFailed=false,videoOffset=0,videoAttempt=0
+ function primeFireVideo(){const until=midnight2027-(+current());if(until<=0||until>24*3600*1000||motion.matches||videoFailed||fireVideo.getAttribute('src'))return;fireVideo.preload='auto';fireVideo.src='fireworks.mp4';fireVideo.load()}
  fireVideo.muted=true
  fireVideo.defaultMuted=true
  fireVideo.loop=true
@@ -1537,6 +1538,7 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  fireVideo.addEventListener('loadedmetadata',syncVideo)
  fireVideo.addEventListener('playing',()=>{if(videoActive&&!document.hidden&&!motion.matches)fireScene.classList.add('videoReady')})
  fireVideo.addEventListener('error',()=>{videoFailed=true;fireScene.classList.remove('videoReady')})
+ for(const event of ['waiting','stalled'])fireVideo.addEventListener(event,()=>fireScene.classList.remove('videoReady'))
  function stopFireVideo(){
    if(videoActive){videoActive=false;videoAttempt++;fireVideo.pause()}
    fireScene.classList.remove('videoReady')
