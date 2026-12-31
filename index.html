@@ -199,7 +199,7 @@ button{touch-action:manipulation}
 .cardBody{width:100%;max-width:850px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 22px}
 #world .cardBody h2{font-size:clamp(19px,2.5vw,29px)}
 #world .cardLead{font-size:14px;color:#d6d7d8;letter-spacing:.12em}
-#cardImage{display:block;width:min(100%,680px,calc(61dvh * 960 / 823));height:auto;aspect-ratio:960/823;object-fit:contain;box-shadow:0 5px 32px #080d1e80;border:1px solid #d7bb852a;-webkit-touch-callout:default;touch-action:auto}
+#cardImage{display:block;width:min(100%,560px,calc(62dvh * 4 / 5));height:auto;aspect-ratio:4/5;object-fit:contain;box-shadow:0 5px 32px #080d1e80;border:1px solid #d7bb852a;-webkit-touch-callout:default;touch-action:auto}
 #cardImage[hidden],#cardCanvas[hidden]{display:none}
 #world #cardStatus{font-size:12px;min-height:1em;color:#d9d5cb}
 #world .cardBody .privacy{margin-top:1px;font-size:11px}
@@ -449,7 +449,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="cardBody">
 <h2>你的帧帧瞬间</h2>
 <p class="cardLead">这一刻，只属于你。</p>
-<img id="cardImage" alt="你的2026胶片与2027此刻纪念卡" hidden>
+<img id="cardImage" alt="2027此刻单张照片纪念卡" hidden>
 <canvas id="cardCanvas" hidden aria-hidden="true"></canvas>
 <p id="cardStatus" role="status"></p>
 <div class="actions"><button id="cardBack" class="plain">返回日历</button><button id="saveCard" class="gold" disabled>保存图片</button></div>
@@ -1277,7 +1277,7 @@ function createHarborFireworks(canvas){
 }
 
 const season=(()=>{
- const artWork='我与世界，就是帧帧瞬间',quote='人不是活一辈子，而是活那么几个瞬间。'
+ const artWork='我与世界，就是帧帧瞬间',quote='人不是活一辈子，而是活几个瞬间。'
  const world=$('world'),door=$('watch'),home=$('home'),veil=$('large'),confirmClear=$('confirmClear')
  const layers=['picker','passage','present','shoot','card']
  const pad=n=>String(n).padStart(2,'0')
@@ -1671,81 +1671,61 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
   dispose(nowPhoto);nowPhoto=candidate;clearCard();switchTo('card')
  }
 
- // The approved visual reference: 960 × 823 logical pixels, exported at 1920 × 1646.
- // User images are decoded locally. No upload, filters, or persistence.
+ // Portrait card, based on Xiaowai's 1440 × 1800 composition. Only the current photo is drawn.
  function cardImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
  function cover(ctx,im,x,y,w,h){
    const iw=im.naturalWidth,ih=im.naturalHeight,scale=Math.max(w/iw,h/ih)
    const sw=w/scale,sh=h/scale
    ctx.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,x,y,w,h)
  }
- function paintCard(canvas,images,currentPhoto,emblem,capturedAt){
-   const ctx=canvas.getContext('2d'),k=2;canvas.width=960*k;canvas.height=823*k;ctx.setTransform(k,0,0,k,0,0)
-   const gold='#f5d394',white='#f1eee6',muted='#bfc5ca'
-   const bg=ctx.createRadialGradient(490,365,100,490,365,690)
-   bg.addColorStop(0,'#273140');bg.addColorStop(.56,'#1d2735');bg.addColorStop(1,'#151d29')
-   ctx.fillStyle=bg;ctx.fillRect(0,0,960,823)
-   const text=(str,x,y,size,color,font='"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif',align='left',tracking=0,weight=400)=>{
-     ctx.save();ctx.font=(weight===700?700:400)+' '+size+'px "Waiwai Han", sans-serif';if('letterSpacing' in ctx)ctx.letterSpacing=tracking+'px';ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(str,x,y);ctx.restore()
+ function paintCard(canvas,currentPhoto,emblem,capturedAt){
+   const ctx=canvas.getContext('2d'),k=2;canvas.width=720*k;canvas.height=900*k;ctx.setTransform(k,0,0,k,0,0)
+   const gold='#f5d394',white='#f1eee6',muted='#aab3bd'
+   const bg=ctx.createLinearGradient(0,0,0,900);bg.addColorStop(0,'#19232f');bg.addColorStop(1,'#161e29')
+   ctx.fillStyle=bg;ctx.fillRect(0,0,720,900)
+   const text=(str,x,y,size,color,tracking=0,weight=400)=>{
+     ctx.save();ctx.font=(weight===700?700:400)+' '+size+'px "Waiwai Han", sans-serif';if('letterSpacing' in ctx)ctx.letterSpacing=tracking+'px';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(str,x,y);ctx.restore()
    }
    function path(d,color,width){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(new Path2D(d));ctx.restore()}
-   text('2026',66,121,40,white,undefined,'left',0,700)
-   path('M176 107H207','#596574',1)
-   text('已经经历的瞬间',224,112,13,muted)
-   // Five fixed frames. Empty frames remain empty if fewer memories were selected.
-   const filmX=390,filmY=51,filmW=502,filmH=113
-   ctx.fillStyle='#141719';ctx.fillRect(filmX,filmY,filmW,filmH)
-   for(let i=0;i<40;i++){
-     const x=filmX+4+i*12.55
-     ctx.fillStyle='#556472';ctx.fillRect(x,55,5.4,6.3);ctx.fillRect(x,154,5.4,6.3)
-   }
-   for(let i=0;i<5;i++){
-     const x=393+i*99.7
-     ctx.fillStyle='#252d34';ctx.fillRect(x,69,95,78)
-     if(images[i])cover(ctx,images[i],x,69,95,78)
-     else{ctx.strokeStyle='#5a6268';ctx.lineWidth=.5;ctx.strokeRect(x+.5,69.5,94,77)}
-     text(String(i+1).padStart(2,'0')+'  ▸',x,152.4,4.6,'#dfba72','Arial, sans-serif')
-     text('MOMENTS · 26',x+92,67.5,4.1,'#cca66a','Arial, sans-serif','right')
-   }
-   // A hand-drawn year, with yarn wrapped round the zero, and a single trailing thread.
+   // Reuse the signature 2027 lettering, including the yarn-ball zero, not a typeset year.
+   ctx.save();ctx.translate(202,-178);ctx.scale(.68,.68)
    path('M70 360 C72 342 91 330 107 333 C134 336 136 354 122 370 C110 385 81 400 73 414 C69 423 91 419 109 418 L143 412',gold,9)
    path('M155 387 C161 354 180 330 203 332 C225 333 236 354 231 378 C226 405 210 423 187 421 C163 421 147 408 155 387 Z',gold,9)
    path('M166 365 C185 351 207 352 230 362 M158 381 C180 369 201 369 229 378 M158 397 C178 390 187 383 195 378 M163 410 C182 405 198 395 208 381',gold,4.5)
    path('M231 367 C246 343 270 331 288 336 C314 343 305 361 289 376 C272 393 246 403 234 418 C262 416 289 413 318 411',gold,9)
    path('M326 345 Q360 335 393 339 C378 367 349 403 347 423',gold,9)
-   path('M347 424 C348 479 403 473 447 439 C490 407 502 382 482 375 C462 365 438 397 457 421 C481 449 526 447 559 447 C590 447 607 460 629 459 C652 458 674 443 674 433',gold,2.55)
-   // The exact existing line-art mascot: convert its dark backing to transparency and
-   // tint only the gold strokes to fit this card (never recolour the user photos).
+   ctx.restore()
+   // A single original-colour photograph, with the reference's rounded gold frame.
+   const x=89.5,y=145.5,w=541,h=416.5,r=12
+   function photoPath(){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath()}
+   ctx.save();photoPath();ctx.clip();ctx.fillStyle='#141e29';ctx.fillRect(x,y,w,h)
+   const iw=currentPhoto.naturalWidth,ih=currentPhoto.naturalHeight
+   // Retain a tall portrait intact instead of chopping off the top or bottom. Normal 4:3 photos fill the frame.
+   if(iw/ih<.9){const scale=Math.min(w/iw,h/ih),pw=iw*scale,ph=ih*scale;ctx.drawImage(currentPhoto,x+(w-pw)/2,y+(h-ph)/2,pw,ph)}
+   else cover(ctx,currentPhoto,x,y,w,h)
+   ctx.restore();photoPath();ctx.strokeStyle='#bba37a';ctx.lineWidth=.75;ctx.stroke()
+   // Extract just the existing approved mascot line art, with safe padding so ears/tails are never cropped.
    const art=document.createElement('canvas');art.width=emblem.naturalWidth;art.height=emblem.naturalHeight
    const a=art.getContext('2d',{willReadFrequently:true});a.drawImage(emblem,0,0)
    const pixels=a.getImageData(0,0,art.width,art.height)
+   let l=art.width,t=art.height,rr=-1,bb=-1
    for(let i=0;i<pixels.data.length;i+=4){
-      const [r,gg,b,alpha]=pixels.data.subarray(i,i+4)
-      const coverage=clamp((r-b+19)/153,0,1)*clamp((r-31)/215,0,1)**.33
-      pixels.data[i]=245;pixels.data[i+1]=211;pixels.data[i+2]=148;pixels.data[i+3]=Math.round(alpha*coverage)
+     const R=pixels.data[i],G=pixels.data[i+1],B=pixels.data[i+2],alpha=pixels.data[i+3]
+     const coverage=clamp((R-B+19)/153,0,1)*clamp((R-31)/215,0,1)**.33
+     const A=Math.round(alpha*coverage)
+     pixels.data[i]=245;pixels.data[i+1]=211;pixels.data[i+2]=148;pixels.data[i+3]=A
+     if(A>45){const j=i/4,xx=j%art.width,yy=Math.floor(j/art.width);l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);bb=Math.max(bb,yy)}
    }
-   a.putImageData(pixels,0,0);ctx.drawImage(art,513,280,404,177)
-   // Tiny festive sparks only on the commemorative card; daily room stays unchanged.
-   function spark(x,y,r){ctx.save();ctx.fillStyle=gold;ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+r*.18,y-r*.18,x+r,y);ctx.quadraticCurveTo(x+r*.18,y+r*.18,x,y+r);ctx.quadraticCurveTo(x-r*.18,y+r*.18,x-r,y);ctx.quadraticCurveTo(x-r*.18,y-r*.18,x,y-r);ctx.fill();ctx.restore()}
-   function burst(x,y,r,phase){
-      ctx.save();ctx.strokeStyle='#d7b97f';ctx.fillStyle='#ddc28c';ctx.lineWidth=.85
-      for(let i=0;i<23;i++){const ang=phase+i*Math.PI*2/23;const f=.66+.26*Math.sin(i*3.47+.2),a0=r*(.13+.13*Math.abs(Math.sin(i*2.1))),a1=r*f;ctx.globalAlpha=.37+.32*Math.abs(Math.cos(i*1.6));ctx.beginPath();ctx.moveTo(x+a0*Math.cos(ang),y+a0*Math.sin(ang));ctx.lineTo(x+a1*Math.cos(ang),y+a1*Math.sin(ang));ctx.stroke();if(i%3===0){ctx.beginPath();ctx.arc(x+(a1+5)*Math.cos(ang),y+(a1+5)*Math.sin(ang),.9,0,Math.PI*2);ctx.fill()}}
-      ctx.restore()
-   }
-   burst(488,282,63,.18);burst(736,275,35,.06)
-   ;[[124,272,6],[368,278,5],[626,278,4],[811,261,5],[180,491,4],[503,489,4],[850,450,4]].forEach(p=>spark(...p))
-   ctx.fillStyle=gold;for(const [x,y,r] of [[80,303,1.5],[151,288,1.4],[184,364,1.4],[298,255,1.5],[405,315,1.4],[565,261,2],[692,309,1.5],[765,315,1.5],[237,477,1.7],[442,494,1.5],[88,454,1.4],[799,460,1.4]]){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
-   text(artWork,65,646,29,white,undefined,'left',1.4,700)
-   text(quote,66,695,16.5,muted,undefined,'left',.65,400)
-   text('06',635,646,21,gold,'italic Georgia, serif')
-   path('M669 638H679','#c2babb',.6)
-   text('此刻',683,645,13,muted)
-   const stamp=[capturedAt.getFullYear(),pad(capturedAt.getMonth()+1),pad(capturedAt.getDate())].join('.')+' · '+pad(capturedAt.getHours())+':'+pad(capturedAt.getMinutes())
-   text(stamp,712,694,13,muted,'"Helvetica Neue",Arial,sans-serif','right')
-   cover(ctx,currentPhoto,744,580,148,149)
-   text('思绪蔓延 · 小猫打盹',67,771,10,'#949da8')
-   // A real image, not the sample's "版式示例 · 非现场拍摄".
-   text('第 06 帧 · 此刻',892,771,10,'#949da8','"PingFang SC",sans-serif','right')
+   a.putImageData(pixels,0,0)
+   if(rr>=l&&bb>=t){const p=Math.ceil(Math.max(rr-l,bb-t)*.018);l=Math.max(0,l-p);t=Math.max(0,t-p);rr=Math.min(art.width-1,rr+p);bb=Math.min(art.height-1,bb+p);const aw=rr-l+1,ah=bb-t+1,s=Math.min(274/aw,106/ah);ctx.drawImage(art,l,t,aw,ah,360-aw*s/2,644-ah*s/2,aw*s,ah*s)}
+   // Two-line typography hierarchy and a restrained separator.
+   text('人不是活一辈子，',360,746,24,muted,1.0,400)
+   text('而是活几个瞬间。',360,786,25,white,1.0,700)
+   path('M332 827H353M367 827H388',gold,.8)
+   ctx.fillStyle=gold;ctx.beginPath();ctx.arc(360,827,2.1,0,Math.PI*2);ctx.fill()
+   text('思绪蔓延 · 小猫打盹',360,858,14,gold,3.0,400)
+   const stamp=[capturedAt.getFullYear(),pad(capturedAt.getMonth()+1),pad(capturedAt.getDate())].join('.')+'  '+pad(capturedAt.getHours())+':'+pad(capturedAt.getMinutes())
+   text(stamp,360,879,12,muted,1.8,400)
  }
  async function renderCard(){
    if(!nowPhoto){switchTo('present');return}
@@ -1753,9 +1733,9 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
    const ticket=++cardGeneration,current=nowPhoto
    $('cardStatus').textContent='正在把瞬间放进画面…';$('saveCard').disabled=true
    try{
-     const [frames,im,emblem]=await Promise.all([Promise.all(past.map(p=>cardImage(p.src))),cardImage(current.src),cardImage(document.querySelector('.emblem').src)])
+     const [im,emblem]=await Promise.all([cardImage(current.src),cardImage(document.querySelector('.emblem').src)])
      if(ticket!==cardGeneration||section!=='card'||current!==nowPhoto)return
-     await Promise.all([document.fonts.load('400 16px "Waiwai Han"'),document.fonts.load('700 30px "Waiwai Han"')]);if(ticket!==cardGeneration||section!=='card')return;const canvas=$('cardCanvas');paintCard(canvas,frames,im,emblem,current.date)
+     await Promise.all([document.fonts.load('400 16px "Waiwai Han"'),document.fonts.load('700 30px "Waiwai Han"')]);if(ticket!==cardGeneration||section!=='card')return;const canvas=$('cardCanvas');paintCard(canvas,im,emblem,current.date)
      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
      if(ticket!==cardGeneration||section!=='card'||!blob)return
      cardBlob=blob;cardURL=URL.createObjectURL(blob);$('cardImage').src=cardURL;$('cardImage').hidden=false
@@ -1782,7 +1762,7 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  }
 
  function frameData(){
-  return nowPhoto?{title:artWork,quote,past:past.map(p=>p.blob),present:nowPhoto.blob,capturedAt:new Date(nowPhoto.date),localTime:dateTime(nowPhoto.date),lineArt:document.querySelector('.emblem').src,theme:{year:2027,background:'#212734',ink:'#ffea78'}}:null
+  return nowPhoto?{title:artWork,quote,present:nowPhoto.blob,capturedAt:new Date(nowPhoto.date),localTime:dateTime(nowPhoto.date),lineArt:document.querySelector('.emblem').src,theme:{year:2027,background:'#212734',ink:'#ffea78'}}:null
  }
  function visibility(){
   if(document.hidden)stopFireVideo()
