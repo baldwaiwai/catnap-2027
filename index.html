@@ -138,7 +138,7 @@ button{touch-action:manipulation}
 .captureBody{gap:14px}
 #world #shotHeading{font-size:22px}
 #preview{display:grid;place-items:center;height:min(52vh,540px);width:min(89vw,650px);max-height:54dvh;overflow:hidden}
-#preview video,#preview img{height:100%;width:100%;object-fit:contain;min-height:0;min-width:0;display:block}
+#preview video,#preview img{height:100%;width:100%;object-fit:contain;min-height:0;min-width:0;display:block;transform:none!important;scale:none!important;rotate:none!important}
 #shotTime{font-variant-numeric:tabular-nums;color:var(--silver);font-size:14px;min-height:1.6em}
 .veil{position:absolute;inset:0;background:#141a29f5;z-index:7;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:24px;padding:var(--top) 10px var(--bot)}
 #fullPhoto{display:block;max-width:94vw;max-height:68vh;object-fit:contain}
@@ -199,7 +199,7 @@ button{touch-action:manipulation}
 .cardBody{width:100%;max-width:850px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 22px}
 #world .cardBody h2{font-size:clamp(19px,2.5vw,29px)}
 #world .cardLead{font-size:14px;color:#d6d7d8;letter-spacing:.12em}
-#cardImage{display:block;width:min(100%,560px,calc(62dvh * 4 / 5));height:auto;aspect-ratio:4/5;object-fit:contain;box-shadow:0 5px 32px #080d1e80;border:1px solid #d7bb852a;-webkit-touch-callout:default;touch-action:auto}
+#cardImage{display:block;width:min(100%,560px,calc(62dvh * var(--card-ratio, .8)));height:auto;aspect-ratio:auto;object-fit:contain;box-shadow:0 5px 32px #080d1e80;border:1px solid #d7bb852a;-webkit-touch-callout:default;touch-action:auto}
 #cardImage[hidden],#cardCanvas[hidden]{display:none}
 #world #cardStatus{font-size:12px;min-height:1em;color:#d9d5cb}
 #world .cardBody .privacy{margin-top:1px;font-size:11px}
@@ -1300,6 +1300,8 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  const unobstructed=()=>veil.hidden&&confirmClear.hidden
  const photos=()=>past.length||nowPhoto
  let cardURL='',cardBlob=null,cardGeneration=0
+ // A late arrival sees a personal 10-second welcome; a pre-midnight visitor retains the actual midnight show.
+ let welcomeStart=null,awaitingFirstClock=false
  function clearCard(){cardGeneration++;if(cardURL)URL.revokeObjectURL(cardURL);cardURL='';cardBlob=null;$('cardImage').removeAttribute('src');$('cardImage').hidden=true;$('saveCard').disabled=true;const canvas=$('cardCanvas');canvas.width=1;canvas.height=1}
  const clearPreview=()=>{veil.hidden=true;$('fullPhoto').removeAttribute('src');selected=-1}
  const dispose=p=>{if(p?.src)URL.revokeObjectURL(p.src)}
@@ -1329,7 +1331,10 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
     $(id).scrollTop=0
     if(id==='picker'){showPhotos();primeFireVideo()}
     if(id==='passage')startTunnel()
-    if(id==='present'){lastTick='';initialized=false;$('present').classList.toggle('filmArrival',was==='passage');drawRealTime(current())}
+    if(id==='present'){
+     if(awaitingFirstClock){awaitingFirstClock=false;const arrival=+current();welcomeStart=arrival>=midnight2027?arrival:null;skipShow=false}
+     lastTick='';initialized=false;$('present').classList.toggle('filmArrival',was==='passage');drawRealTime(current())
+    }
     if(id==='card')renderCard()
     $('clearSession').hidden=!photos()||id==='passage'||id==='shoot'
    }
@@ -1337,7 +1342,8 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  }
  function enter(){
   if(held||section||door.hidden)return
-  leave();samples=[];active=0;switchTo('picker')
+  leave();samples=[];active=0;welcomeStart=null;awaitingFirstClock=true;skipShow=false
+  switchTo('picker')
  }
  door.onclick=enter
  home.onclick=()=>{if(loading){job++;loading=false}switchTo('')}
@@ -1517,7 +1523,7 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  $('before').onclick=()=>{viewMonth=Math.max(0,viewMonth-1);calendar(current())}
  $('after').onclick=()=>{viewMonth=Math.min(11,viewMonth+1);calendar(current())}
 
- // True local midnight only; a visitor may capture a photo immediately or skip to the calendar.
+ // True local midnight show for early visitors, or a personal ten-second welcome for visitors who enter after midnight.
  const harbor=createHarborFireworks($('fireworkSky')),midnight2027=+new Date(2027,0,1)
  const fireVideo=$('fireworkVideo'),fireScene=$('fireworkScene')
  const danceZoom=$('danceToggle')
@@ -1525,14 +1531,14 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  danceZoom.onclick=()=>setDanceZoom(danceZoom.getAttribute('aria-pressed')!=='true')
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&danceZoom.getAttribute('aria-pressed')==='true')setDanceZoom(false)})
  let videoActive=false,videoFailed=false,videoOffset=0,videoAttempt=0
- function primeFireVideo(){const until=midnight2027-(+current());if(until<=0||until>24*3600*1000||motion.matches||videoFailed||fireVideo.getAttribute('src'))return;fireVideo.preload='auto';fireVideo.src='fireworks.mp4';fireVideo.load()}
+ function primeFireVideo(){const d=current(),until=midnight2027-(+d);if(until>24*3600*1000||d.getFullYear()>2027||motion.matches||videoFailed||fireVideo.getAttribute('src'))return;fireVideo.preload='auto';fireVideo.src='fireworks.mp4';fireVideo.load()}
  fireVideo.muted=true
  fireVideo.defaultMuted=true
  fireVideo.loop=true
  fireVideo.playsInline=true
  function syncVideo(){
    if(!videoActive||videoFailed||!Number.isFinite(fireVideo.duration)||fireVideo.duration<=0)return
-   const target=((+current()-midnight2027)/1000)%fireVideo.duration
+   const target=((+current()-(welcomeStart??midnight2027))/1000)%fireVideo.duration
    if(target>=0)try{fireVideo.currentTime=target}catch(_){}
  }
  fireVideo.addEventListener('loadedmetadata',syncVideo)
@@ -1555,14 +1561,15 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
  }
  let skipShow=false
  function showFireworks(d){
-   const elapsed=(+d-midnight2027)/1000,inside=elapsed>=0&&elapsed<300
+   const duration=welcomeStart===null?300:10
+   const elapsed=(+d-(welcomeStart??midnight2027))/1000,inside=elapsed>=0&&elapsed<duration
    if(!inside)skipShow=false
    const show=inside&&!skipShow
    if($('fireworkScene').hidden===show)$('fireworkScene').hidden=!show
    if($('present').classList.contains('celebrating')!==show)$('present').classList.toggle('celebrating',show)
    if($('seeFireworks').hidden!==(!inside||show))$('seeFireworks').hidden=!inside||show
    if(show){
-     const remain=Math.max(0,Math.ceil(300-elapsed))
+     const remain=Math.max(0,Math.ceil(duration-elapsed))
      $('fireworkRemaining').textContent=pad(Math.floor(remain/60))+':'+pad(remain%60)
      $('captureFireworks').textContent=nowPhoto?'查看这一帧':'拍下此刻'
      if(!showFireVideo(elapsed))harbor.render(elapsed,{reducedMotion:motion.matches})
@@ -1660,7 +1667,7 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
   const v=$('finder')
   if(!stream||!v.videoWidth||current().getFullYear()!==2027)return
   const date=current(),c=document.createElement('canvas')
-  c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0)
+  c.width=v.videoWidth;c.height=v.videoHeight;const raw=c.getContext('2d');raw.setTransform(1,0,0,1,0,0);raw.drawImage(v,0,0,c.width,c.height) // preserve camera direction: never mirror
   stopCamera();const ticket=openingLens
   c.toBlob(b=>review(b,date,ticket),'image/png')
  }
@@ -1671,18 +1678,16 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
   dispose(nowPhoto);nowPhoto=candidate;clearCard();switchTo('card')
  }
 
- // Portrait card, based on Xiaowai's 1440 × 1800 composition. Only the current photo is drawn.
+ // Adaptive single-photo card. Preserve all pixels and camera orientation; extend the poster with the actual photo ratio.
  function cardImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
- function cover(ctx,im,x,y,w,h){
-   const iw=im.naturalWidth,ih=im.naturalHeight,scale=Math.max(w/iw,h/ih)
-   const sw=w/scale,sh=h/scale
-   ctx.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,x,y,w,h)
- }
  function paintCard(canvas,currentPhoto,emblem,capturedAt){
-   const ctx=canvas.getContext('2d'),k=2;canvas.width=720*k;canvas.height=900*k;ctx.setTransform(k,0,0,k,0,0)
+   const ctx=canvas.getContext('2d'),k=2,iw=currentPhoto.naturalWidth,ih=currentPhoto.naturalHeight
+   const scale=Math.min(541/iw,720/ih),w=iw*scale,h=ih*scale,x=(720-w)/2,y=145.5,r=Math.min(12,w/6,h/6)
+   const shift=h-416.5,H=900+shift
+   canvas.width=720*k;canvas.height=Math.round(H*k);ctx.setTransform(k,0,0,k,0,0)
    const gold='#f5d394',white='#f1eee6',muted='#aab3bd'
-   const bg=ctx.createLinearGradient(0,0,0,900);bg.addColorStop(0,'#19232f');bg.addColorStop(1,'#161e29')
-   ctx.fillStyle=bg;ctx.fillRect(0,0,720,900)
+   const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#19232f');bg.addColorStop(1,'#161e29')
+   ctx.fillStyle=bg;ctx.fillRect(0,0,720,H)
    const text=(str,x,y,size,color,tracking=0,weight=400)=>{
      ctx.save();ctx.font=(weight===700?700:400)+' '+size+'px "Waiwai Han", sans-serif';if('letterSpacing' in ctx)ctx.letterSpacing=tracking+'px';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(str,x,y);ctx.restore()
    }
@@ -1696,13 +1701,10 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
    path('M326 345 Q360 335 393 339 C378 367 349 403 347 423',gold,9)
    ctx.restore()
    // A single original-colour photograph, with the reference's rounded gold frame.
-   const x=89.5,y=145.5,w=541,h=416.5,r=12
    function photoPath(){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath()}
    ctx.save();photoPath();ctx.clip();ctx.fillStyle='#141e29';ctx.fillRect(x,y,w,h)
-   const iw=currentPhoto.naturalWidth,ih=currentPhoto.naturalHeight
-   // Retain a tall portrait intact instead of chopping off the top or bottom. Normal 4:3 photos fill the frame.
-   if(iw/ih<.9){const scale=Math.min(w/iw,h/ih),pw=iw*scale,ph=ih*scale;ctx.drawImage(currentPhoto,x+(w-pw)/2,y+(h-ph)/2,pw,ph)}
-   else cover(ctx,currentPhoto,x,y,w,h)
+   // Frame and photograph share the exact source ratio; do not crop or stretch the picture.
+   ctx.drawImage(currentPhoto,x,y,w,h)
    ctx.restore();photoPath();ctx.strokeStyle='#bba37a';ctx.lineWidth=.75;ctx.stroke()
    // Extract just the existing approved mascot line art, with safe padding so ears/tails are never cropped.
    const art=document.createElement('canvas');art.width=emblem.naturalWidth;art.height=emblem.naturalHeight
@@ -1717,15 +1719,15 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
      if(A>45){const j=i/4,xx=j%art.width,yy=Math.floor(j/art.width);l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);bb=Math.max(bb,yy)}
    }
    a.putImageData(pixels,0,0)
-   if(rr>=l&&bb>=t){const p=Math.ceil(Math.max(rr-l,bb-t)*.018);l=Math.max(0,l-p);t=Math.max(0,t-p);rr=Math.min(art.width-1,rr+p);bb=Math.min(art.height-1,bb+p);const aw=rr-l+1,ah=bb-t+1,s=Math.min(274/aw,106/ah);ctx.drawImage(art,l,t,aw,ah,360-aw*s/2,644-ah*s/2,aw*s,ah*s)}
+   if(rr>=l&&bb>=t){const p=Math.ceil(Math.max(rr-l,bb-t)*.018);l=Math.max(0,l-p);t=Math.max(0,t-p);rr=Math.min(art.width-1,rr+p);bb=Math.min(art.height-1,bb+p);const aw=rr-l+1,ah=bb-t+1,s=Math.min(274/aw,106/ah);ctx.drawImage(art,l,t,aw,ah,360-aw*s/2,644+shift-ah*s/2,aw*s,ah*s)}
    // Two-line typography hierarchy and a restrained separator.
-   text('人不是活一辈子，',360,746,24,muted,1.0,400)
-   text('而是活几个瞬间。',360,786,25,white,1.0,700)
-   path('M332 827H353M367 827H388',gold,.8)
-   ctx.fillStyle=gold;ctx.beginPath();ctx.arc(360,827,2.1,0,Math.PI*2);ctx.fill()
-   text('思绪蔓延 · 小猫打盹',360,858,14,gold,3.0,400)
+   text('人不是活一辈子，',360,746+shift,24,muted,1.0,400)
+   text('而是活几个瞬间。',360,786+shift,25,white,1.0,700)
+   path('M332 '+(827+shift)+'H353M367 '+(827+shift)+'H388',gold,.8)
+   ctx.fillStyle=gold;ctx.beginPath();ctx.arc(360,827+shift,2.1,0,Math.PI*2);ctx.fill()
+   text('思绪蔓延 · 小猫打盹',360,858+shift,14,gold,3.0,400)
    const stamp=[capturedAt.getFullYear(),pad(capturedAt.getMonth()+1),pad(capturedAt.getDate())].join('.')+'  '+pad(capturedAt.getHours())+':'+pad(capturedAt.getMinutes())
-   text(stamp,360,879,12,muted,1.8,400)
+   text(stamp,360,879+shift,12,muted,1.8,400)
  }
  async function renderCard(){
    if(!nowPhoto){switchTo('present');return}
@@ -1738,7 +1740,7 @@ function monthGrid(y,m){const start=(new Date(y,m,1).getDay()+6)%7, count=new Da
      await Promise.all([document.fonts.load('400 16px "Waiwai Han"'),document.fonts.load('700 30px "Waiwai Han"')]);if(ticket!==cardGeneration||section!=='card')return;const canvas=$('cardCanvas');paintCard(canvas,im,emblem,current.date)
      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
      if(ticket!==cardGeneration||section!=='card'||!blob)return
-     cardBlob=blob;cardURL=URL.createObjectURL(blob);$('cardImage').src=cardURL;$('cardImage').hidden=false
+     cardBlob=blob;cardURL=URL.createObjectURL(blob);$('cardImage').style.setProperty('--card-ratio',String(canvas.width/canvas.height));$('cardImage').src=cardURL;$('cardImage').hidden=false
      $('saveCard').disabled=false;$('cardStatus').textContent=''
    }catch{if(ticket===cardGeneration)$('cardStatus').textContent='暂时无法生成图片，请返回日历后再试。'}
  }
